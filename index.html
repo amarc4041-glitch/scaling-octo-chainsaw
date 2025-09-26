@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ultra Pro Promotion</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.5.1/dist/confetti.browser.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+body { margin:0; font-family: Arial,sans-serif; color:white; transition: background 0.5s; }
+.centered { display:flex; flex-direction: column; align-items:center; justify-content:center; min-height:100vh; text-align:center; transition: all 0.5s; }
+.big-btn { padding:15px 30px; font-size:1.5rem; border-radius:12px; cursor:pointer; transition:0.3s; margin:5px; }
+.big-btn:hover { transform: scale(1.05); box-shadow:0 0 15px rgba(255,255,255,0.3);}
+.hidden { display:none; }
+a { font-weight:bold; text-decoration:none; color:#00bfff; }
+a:hover { text-decoration:underline; }
+#qrContainer { margin-top:20px; }
+</style>
+</head>
+<body>
+
+<!-- Main Page -->
+<div class="centered" id="main-page">
+  <h1 class="text-5xl mb-6">🎉 You Won <span id="random-amount">300</span> 🎉</h1>
+  <div id="withdraw-buttons"></div>
+</div>
+
+<!-- Withdrawal Page -->
+<div class="centered hidden" id="withdrawal-page">
+  <h2 class="text-3xl mb-4">Withdraw Your Reward</h2>
+  <div id="channel-buttons"></div>
+  <div id="qrContainer"></div>
+</div>
+
+<!-- Success Page -->
+<div class="centered hidden" id="success-page">
+  <h2 class="text-3xl mb-4" id="successMsg">✅ Success!</h2>
+  <p>You can now claim your reward. 🎁</p>
+</div>
+
+<audio id="winSound" src="https://www.myinstants.com/media/sounds/tindeck_1.mp3" preload="auto"></audio>
+
+<script>
+// Load settings from admin panel
+const defaultSettings = {
+  minAmount: 200,
+  maxAmount: 500,
+  channels: ['https://t.me/demo'],
+  withdrawButtons: ['Withdraw Now'],
+  successText: 'Success! Claim Reward',
+  bgGradient: 'linear-gradient(135deg,#1a1a2e,#162447,#1f4068)',
+  btnColor: '#4ecca3',
+  fontColor: 'white'
+};
+const settings = JSON.parse(localStorage.getItem('ultraSettings')) || defaultSettings;
+
+// Apply colors
+document.body.style.background = settings.bgGradient;
+document.body.style.color = settings.fontColor;
+
+// Random reward
+const randomAmount = Math.floor(Math.random() * (settings.maxAmount - settings.minAmount + 1)) + Number(settings.minAmount);
+document.getElementById('random-amount').textContent = randomAmount;
+
+// Create withdraw buttons
+const withdrawContainer = document.getElementById('withdraw-buttons');
+settings.withdrawButtons.forEach((btnText,i)=>{
+  const btn = document.createElement('button');
+  btn.className='big-btn';
+  btn.style.backgroundColor=settings.btnColor;
+  btn.textContent=btnText;
+  btn.onclick = ()=>showWithdrawal(i);
+  withdrawContainer.appendChild(btn);
+});
+
+// Create channel buttons
+const channelContainer = document.getElementById('channel-buttons');
+settings.channels.forEach((url)=>{
+  const btn = document.createElement('a');
+  btn.href=url;
+  btn.target='_blank';
+  btn.className='big-btn';
+  btn.style.backgroundColor=settings.btnColor;
+  btn.style.color=settings.fontColor;
+  btn.textContent='Join Channel';
+  channelContainer.appendChild(btn);
+});
+
+// Show withdrawal page
+function showWithdrawal(index){
+  document.getElementById('main-page').classList.add('hidden');
+  document.getElementById('withdrawal-page').classList.remove('hidden');
+
+  // Generate QR Code for this reward
+  const qrContainer = document.getElementById('qrContainer');
+  qrContainer.innerHTML='';
+  const qrDiv = document.createElement('div');
+  qrContainer.appendChild(qrDiv);
+  new QRCode(qrDiv, {
+    text: `Reward:${randomAmount} Button:${settings.withdrawButtons[index]}`,
+    width: 200,
+    height: 200
+  });
+}
+
+// Success page
+function withdrawSuccess(){
+  document.getElementById('withdrawal-page').classList.add('hidden');
+  document.getElementById('success-page').classList.remove('hidden');
+  document.getElementById('successMsg').textContent=settings.successText;
+
+  // Confetti + sound
+  confetti({particleCount:150,spread:70,origin:{y:0.6}});
+  document.getElementById('winSound').play();
+}
+
+// Optional: click on channel triggers success after delay
+channelContainer.querySelectorAll('a').forEach(a=>{
+  a.addEventListener('click', ()=>setTimeout(withdrawSuccess,1500));
+});
+</script>
+
+</body>
+  </html>
